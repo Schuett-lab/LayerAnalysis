@@ -1,0 +1,66 @@
+{
+    "resnet50": [
+        "conv1",
+        "batchnorm1",
+        "relu1",
+        "conv2",
+        "batchnorm2",
+        "relu2",
+        "conv3",
+        "batchnorm3",
+        "add1",
+        "relu3"
+    ],
+    "vit_b_16": [
+        "layernorm1",
+        "attention1",
+        "add1",
+        "layernorm2",
+        "linear1",
+        "gelu1",
+        "linear2",
+        "add2"   
+    ],
+    "swin_t": [
+        "layernorm1",
+        "attention1",
+        "add1",
+        "layernorm2",
+        "linear1",
+        "gelu1",
+        "linear2",
+        "add2"
+    ],
+    "swin_v2_s": [
+        "attention1",
+        "layernorm1",
+        "add1",
+        "linear1",
+        "gelu1",
+        "linear2",
+        "layernorm2",
+        "add2"
+    ],
+    "convnext_tiny": [
+        "dconv1",
+        "layernorm1",
+        "conv1",
+        "gelu1",
+        "conv2",
+        "add1"
+    ],
+    "efficientnet_v2_s": [
+        "conv1",
+        "batchnorm1",
+        "silu1",
+        "conv2",
+        "batchnorm2_noskip",
+        "batchnorm2_skip",
+        "silu2",
+        "squeezeexcitation1",
+        "conv3",
+        "batchnorm3_noskip",
+        "batchnorm3_skip",
+        "add1"
+    ]
+}
