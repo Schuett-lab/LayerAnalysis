@@ -1,0 +1,21 @@
+[build-system]
+requires = [
+    "setuptools>=68.0",
+    "setuptools-scm[toml]>=8.0"
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ModelTraining"
+description = "Training various classifier models on image datasets"
+requires-python = ">=3.10"
+authors = [
+    {name=""},
+]
+version = "0.1"
+
+[tool.setuptools.dynamic]
+dependencies = {file = "requirements.txt"}
+
+[tool.setuptools.packages.find]
+where = ["source"]
