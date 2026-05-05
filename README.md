@@ -7,6 +7,7 @@ This repository accompanies our research on identifying stable layers in vision 
 - `/BayesCompare` — Source code for the BayesCompare toolbox
 - `/ModelTraining` — Scripts and configs for training vision models
 - `/model_to_model` — Scripts for layer stability and model-to-model comparisons
+- `/model_to_brain` — Scripts for model-to-brain agreement and ranking comparisons
 - `/layer_name_files` — Dictionaries for grouped and ungrouped layer names across all 6 NN architectures
 
 ## Usage
@@ -18,7 +19,7 @@ This repository accompanies our research on identifying stable layers in vision 
    Use scripts in `/ModelTraining` to obtain trained model instances.
 
 3. **Layer Stability/Comparison Analyses:**  
-   After training, run scripts in `/model_to_model` for model-to-model or in `/` for model-to-brain comparisons.
+   After training, run scripts in `/model_to_model` for model-to-model or in `/model_to_brain` for model-to-brain comparisons.
 
 *See individual folder READMEs for detailed instructions and options.*
 
