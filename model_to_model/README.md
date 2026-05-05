@@ -17,6 +17,7 @@ This folder contains scripts to analyze and compare the stability of layers betw
     All relevant models should already be trained. Checkpoints must be present.
 
 3. **Image Dataset:**
+
     MS COCO (or another image dataset for obtaining model representations) should be downloaded and placed in the appropriate directory.
 
 4. **Edit Directory Paths:**
