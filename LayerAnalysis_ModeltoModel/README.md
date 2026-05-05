@@ -53,3 +53,4 @@ where `model_name` is one of `["resnet50", "vit_b_16", "swin_t", "swin_v2_s", "c
 
 - **Plotting:**  
   Scripts in the `plotting_scripts` directory can be used to generate the plots included in the paper.
+  `figures` folder has the files for stacked distances required for the plotting functions.
