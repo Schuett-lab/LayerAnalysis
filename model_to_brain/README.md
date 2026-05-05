@@ -17,7 +17,7 @@ This folder contains scripts to analyze and compare the stability of layers betw
     All relevant models should already be trained. Checkpoints must be present.
 
 3. **NSD Image Dataset:**
-    We do not provide information on how to obtain the NSD dataset. Pleaase refer to the [official webpage][https://naturalscenesdataset.org/] for details on how to obtain the dataset.
+    We do not provide information on how to obtain the NSD dataset. Pleaase refer to the ([https://naturalscenesdataset.org/]) for details on how to obtain the dataset.
 
 4. **Edit Directory Paths:**
     Update `env_variables.sh` with the correct paths for:
