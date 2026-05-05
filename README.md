@@ -1,3 +1,5 @@
+# Which Neural Network Layers Have Stable Representations?
+
 This repository accompanies our research on identifying stable layers in vision neural networks (NN) and evaluating their predictive power for brain representations.
 
 ## Repository Structure
