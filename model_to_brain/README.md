@@ -1,4 +1,4 @@
-# Scripts for Model-to-Model Comparisons (Layer Stability Analysis)
+# Scripts for Model-to-Brain Comparisons
 
 This folder contains scripts to analyze and compare the stability of layers between neural network models, as described in our paper.
 
