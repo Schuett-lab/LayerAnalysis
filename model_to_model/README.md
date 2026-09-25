@@ -32,7 +32,7 @@ This folder contains scripts to analyze and compare the stability of layers betw
 To obtain neural network activations in the form of covariance matrices, use the following scripts:
 
 - **`compute_covs_all_layers.py`**: For **ResNet50** and **ViT-B/16** models.
-- **`compute_covs_from_acts_all_layers.py`**: For **Swin Transformer Tiny**, **Swin Transformer V2 Small**, **ConvNeXt Tiny**, and **EfficientNet V2 Small**.
+- **`compute_covs_from_acts_all_layers.py`**: For **Swin Transformer Tiny**, **Swin Transformer V2 Small**, **ConvNeXt Tiny**, **ConvNeXt Tiny Modified** and **EfficientNet V2 Small**.
   
 
 This separation is due to compatibility issues with TorchLens for certain models.
@@ -44,7 +44,7 @@ To compute layer-wise distances using both `BayesCompare` and `CKA`, run:
 ```bash
 python ./compute_dists_all_layers.py --model_name <model_name>
 ```
-where `model_name` is one of `["resnet50", "vit_b_16", "swin_t", "swin_v2_s", "convnext_tiny", "efficientnet_v2_s"]`
+where `model_name` is one of `["resnet50", "vit_b_16", "swin_t", "swin_v2_s", "convnext_tiny", "convnext_tiny_modified", "efficientnet_v2_s"]`
 
 
 ## Other Scripts
@@ -55,3 +55,6 @@ where `model_name` is one of `["resnet50", "vit_b_16", "swin_t", "swin_v2_s", "c
 - **Plotting:**  
   Scripts in the `plotting_scripts` directory can be used to generate the plots included in the paper.
   `figures` folder has the files for stacked distances required for the plotting functions.
+
+- **CSV files for tables:**  
+  Script named `create_csv_files_for_tables.py` is for getting the mean and standard deviations presented in the tables in the paper as CSV files per model and per metric.
