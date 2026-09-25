@@ -53,6 +53,19 @@ SHARED_BY_MODEL = {
         "wanted_layers_dir": "convnext_tiny_all_layers_ungrouped.json",
         "covs_filename": "covs_convnext_tiny_all_layers",
     },
+    "convnext_tiny_modified": {
+        "checkpoint_dirs": [
+            "snapshot_ep555_seed555_iter2.pth",
+            "snapshot_ep269_seed600_iter2.pth",
+            "snapshot_ep289_seed700_iter2.pth",
+            "snapshot_ep300_seed800_iter1.pth",
+        ],
+        "model_name": "convnext_tiny_modified",
+        "seeds": ["555", "600", "700", "800"],
+        "model_weights_name": "ConvNeXt_Tiny_IMAGENET1K_V1",
+        "wanted_layers_dir": "convnext_tiny_modified_all_layers_ungrouped.json",
+        "covs_filename": "covs_convnext_tiny_modified_all_layers",
+    },
     "efficientnet_v2_s": {
         "checkpoint_dirs": [
             "snapshot_ep341_seed800_iter3.pth",

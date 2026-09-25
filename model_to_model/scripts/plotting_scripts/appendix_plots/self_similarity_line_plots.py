@@ -14,8 +14,8 @@ from .plot_style import (
 home_path = Path.home()
 
 figure_saving_dir = os.path.join(home_path, "figures/")
-
 distance_files_dir = os.path.join(home_path, "results/dists")
+
 LAYER_GROUPS = {
     "resnet50": [
         "initial_layers",
@@ -75,6 +75,18 @@ LAYER_GROUPS = {
         "initial_layers",
         "dconv1",
         "layernorm1",
+        "conv1",
+        "gelu1",
+        "conv2",
+        "add1",
+        "downsample1",
+        "downsample2",
+        "last_layers",
+    ],
+    "convnext_tiny_modified": [
+        "initial_layers",
+        "layernorm1",
+        "dconv1",
         "conv1",
         "gelu1",
         "conv2",
@@ -159,6 +171,18 @@ LAYER_ORDERS = {
         "initial_layers",
         "dconv1",
         "layernorm1",
+        "conv1",
+        "gelu1",
+        "conv2",
+        "add1",
+        "downsample1",
+        "downsample2",
+        "last_layers",
+    ],
+    "convnext_tiny": [
+        "initial_layers",
+        "layernorm1",
+        "dconv1",
         "conv1",
         "gelu1",
         "conv2",
@@ -512,6 +536,61 @@ def select_model_and_dist(model_name, dist_name, noise_levels):
         ) as f:
             model_layers = json.load(f)
 
+    elif model_name == "convnext_tiny_modified":
+
+        num_models = 4
+        num_layers_per_model = 120
+
+        borders = [
+            3,
+            9,
+            15,
+            21,
+            23,
+            29,
+            35,
+            41,
+            43,
+            49,
+            55,
+            61,
+            67,
+            73,
+            79,
+            85,
+            91,
+            97,
+            99,
+            105,
+            111,
+            117,
+        ]
+        wanted_layer_names = LAYER_GROUPS["convnext_tiny_modified"]
+        figure_name = "convnext_tiny_modified"
+        block_boundaries = [
+            num_layers_per_model - 1,
+            (2 * num_layers_per_model) - 1,
+            (3 * num_layers_per_model) - 1,
+        ]
+        diff_list = [
+            "seed",
+            "aug",
+            "aug",
+            "aug",
+            "aug",
+            "aug",
+        ]
+
+        with open(
+            os.path.join(
+                home_path,
+                "layer_name_files/convnext_tiny_modified_all_layers_grouped.json",
+            ),
+            "r",
+            encoding="utf-8",
+        ) as f:
+            model_layers = json.load(f)
+
     elif model_name == "swin_v2_s":
 
         num_models = 5
@@ -747,7 +826,7 @@ def averaged_line_plots(
 def rename_some_layers(layer_names, model_name):
     for i, layer_name in enumerate(layer_names):
 
-        if model_name == "convnext_tiny":
+        if model_name == "convnext_tiny" or model_name == "convnext_tiny_modified":
             if "linear" in layer_name and i < len(layer_names) - 1:
                 layer_names[i] = "conv"
             elif "conv" in layer_name:
@@ -787,7 +866,7 @@ def rename_some_layers(layer_names, model_name):
             layer_names[183] = "patchmerge1"
             layer_names[184] = "patchmerge2"
 
-        elif model_name == "convnext_tiny":
+        elif model_name == "convnext_tiny" or model_name == "convnext_tiny_modified":
             layer_names[21] = "downsample1"
             layer_names[22] = "downsample2"
             layer_names[41] = "downsample1"
@@ -806,6 +885,7 @@ nn_model_names = [
     "swin_t",
     "swin_v2_s",
     "convnext_tiny",
+    "convnext_tiny_modified",
     "efficientnet_v2_s",
 ]
 

@@ -36,6 +36,10 @@ SHARED_BY_MODEL = {
         "model_name": "efficientnet_v2_s",
         "covs_filename": "covs_efficientnet_v2_s_all_layers",
     },
+    "convnext_tiny_modified": {
+        "model_name": "convnext_tiny_modified",
+        "covs_filename": "covs_convnext_tiny_modified_all_layers",
+    },
 }
 
 

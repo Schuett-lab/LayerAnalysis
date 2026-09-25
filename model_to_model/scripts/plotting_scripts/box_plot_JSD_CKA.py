@@ -287,18 +287,6 @@ def box_plot(df, distance, model_name, noise_level, plot_type):
     y_offset = 0.05 * (ymax - ymin)
 
     if model_name != "convnext_tiny":
-        for t in MODEL_TICKS_TO_MARK[model_name]:
-            ax.text(
-                t,
-                0.4,  # slightly above plot
-                "*",
-                ha="center",
-                va="bottom",
-                color="#f5420cff",
-                fontsize=16,
-                fontweight="bold",
-            )
-
         for i, label in enumerate(ax.get_xticklabels()):
             if i in MODEL_TICKS_TO_MARK[model_name]:
                 label.set_fontweight("bold")

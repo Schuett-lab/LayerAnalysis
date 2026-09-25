@@ -2,7 +2,7 @@ import os
 import torch
 import torchvision
 from EvaluateBayesComp.system_dirs import get_dirs
-
+from modified_convnext import get_modified_convnext_tiny
 
 DIRS = get_dirs()
 
@@ -23,9 +23,13 @@ def load_trained_model(model_name, model_dir, device="cpu"):
     """
 
     snapshot = torch.load(model_dir, map_location=torch.device(device))
-    model = torchvision.models.get_model(model_name, weights=None).to(
-        torch.device(device)
-    )
+    if model_name == "convnext_tiny_modified":
+        model = get_modified_convnext_tiny().to(torch.device(device))
+    else:
+        model = torchvision.models.get_model(model_name, weights=None).to(
+            torch.device(device)
+        )
+
     if model_name == "resnet50" and ("333" in model_dir or "128" in model_dir):
         model.load_state_dict(snapshot["model_state"])
     else:
@@ -205,6 +209,28 @@ ALL_MODELS_DICT = {
         "model_name": "efficientnet_v2_s",
         "seeds": ["800", "900", "888", "999"],
         "model_weights_name": "EfficientNet_V2_S_IMAGENET1K_V1",
+    },
+    "alexnet": {
+        "checkpoint_dirs": [
+            "snapshot_ep90_seed100_iter1.pth",
+            "snapshot_ep90_seed200_iter1.pth",
+            "snapshot_ep90_seed300_iter1.pth",
+            "snapshot_ep90_seed400_iter1.pth",
+        ],
+        "model_name": "alexnet",
+        "seeds": ["100", "200", "300", "400"],
+        "model_weights_name": "AlexNet_IMAGENET1K_V1",
+    },
+    "convnext_tiny_modified": {
+        "checkpoint_dirs": [
+            "snapshot_ep555_seed555_iter2.pth",
+            "snapshot_ep269_seed600_iter2.pth",
+            "snapshot_ep289_seed700_iter2.pth",
+            "snapshot_ep300_seed800_iter1.pth",
+        ],
+        "model_name": "convnext_tiny_modified",
+        "seeds": ["555", "600", "700", "800"],
+        "model_weights_name": "ConvNeXt_Tiny_IMAGENET1K_V1",
     },
 }
 
