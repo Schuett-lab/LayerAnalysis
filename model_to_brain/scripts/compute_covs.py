@@ -1,78 +1,27 @@
+"""
+Script to generate covariance matrices for all images of NSD seen by each subject
+
+Author: Juan Jesús Torre Tresols
+email: juanjesus.torretresols@uni.lu
+"""
+
 import argparse
 import glob
 import h5py
 import json
 import os
 import torch
-import torchvision
 
 import numpy as np
 
 from dotenv import load_dotenv
-from PIL import Image
 from tqdm import tqdm
-from typing import List
+from torch.utils.data import DataLoader
+from typing import Any, List, Dict
+from PIL import Image
 
-from BayesCompare import cov_extractor, get_layer_names
-from utils import make_sub_imgpaths, get_target_layers
-from cov_utils import get_act_covs
-
-
-def load_trained_model(model_name, model_dir, device="cpu"):
-    """
-    Loads the pretrained models from their directories.
-
-    Parameters
-    ----------
-    model_name (str): Model name as used for creating an instance of that model in PyTorch Vision Models.
-    model_dir (str): Directory of the checkpoint model whose weights will be used.
-    device (str): 'cuda' or 'cpu' indicating which device model will be. By default it is 'cpu'
-
-    Returns
-    -------
-    model (nn.Module): Loaded pretrained model in eval mode.
-    """
-
-    snapshot = torch.load(model_dir, map_location=torch.device(device))
-    model = torchvision.models.get_model(model_name, weights=None).to(
-        torch.device(device)
-    )
-    if model_name == "resnet50" and ("333" in model_dir or "128" in model_dir):
-        model.load_state_dict(snapshot["model_state"])
-    else:
-        model.load_state_dict(snapshot["model"])
-
-    # should it be in eval mode? It should be discussed!
-    return model.eval()
-
-
-def get_model(model_name, model_params, checkpoint_file=None):
-    """Helper function to get model and transforms depending on the repo"""
-    if torch.cuda.is_available():
-        device = "cuda"
-    else:
-        device = "cpu"
-
-    if model_params["repo"] == "torchvision":
-        default_weights = eval(f"torchvision.{model_params["weights"]}")
-        image_transforms = default_weights.transforms()
-
-        if checkpoint_file:
-            model = load_trained_model(
-                model_name=model_name, model_dir=checkpoint_file, device=device
-            )
-            print(f"Loaded model with checkpoint file: {checkpoint_file}")
-        else:
-            model = (
-                torchvision.models.get_model(model_name, weights=default_weights)
-                .to(torch.device(device))
-                .eval()
-            )
-            print("Loaded pre-trained model")
-    else:
-        raise NotImplementedError(f"Invalid model repo {model_params["repo"]}")
-
-    return model, image_transforms
+from utils import make_sub_imgpaths
+from cov_utils import get_act_covs, get_model, ImageDataset
 
 
 def save_layer_numpy(cov, save_dir, model_filename):
@@ -83,48 +32,6 @@ def save_layer_numpy(cov, save_dir, model_filename):
 def save_layer_hdf5(feats, save_dir, model_filename):
     with h5py.File(f"{save_dir}/feats-{model_filename}.hdf5", "w") as save_file:
         dataset = save_file.create_dataset("activations", data=feats)
-
-
-def compute_covs(
-    sub_imgs,
-    model_name,
-    model_params,
-    imgset_name,
-    save_dir,
-    cov_postfunc,
-    layer_list=None,
-    checkpoint_file=None,
-):
-    """
-    Extract and save covariance matrices for the selected model and images
-    """
-    model, image_transforms = get_model(
-        model_name, model_params, checkpoints=checkpoint_file
-    )
-
-    # Get layers
-    if layer_list:
-        pass
-    else:
-        model_layers = get_layer_names(model)
-        target_layers = get_target_layers(model_name, model_layers)
-
-    sub_imgs = [Image.open(img).convert("RGB") for img in tqdm(sub_imgpaths)]
-    img_list = [image_transforms(img) for img in sub_imgs]
-    x_input = torch.stack(img_list)
-
-    print(f"\nExtracting cov for model {model_name}")
-    feat_dict = cov_extractor(model, target_layers, x_input, cov_postfunc=cov_postfunc)
-
-    # Save the covs
-    for layer_name, feats in feat_dict.items():
-        model_filename = f"{clean_model_string}-{imgset_name}-{layer_name}"
-        if cov_postfunc:
-            save_layer_numpy(feats, save_dir, model_filename)
-        else:
-            save_layer_hdf5(feats, save_dir, model_filename)
-
-        print(f"\nSaved features matrix for {model_filename}")
 
 
 def save_image_order(
@@ -158,13 +65,11 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--model",
-        "-mo",
+        "-m",
         required=True,
         type=str,
     )
-    parser.add_argument(
-        "--include-checkpoints", "-ch", required=True, type=bool, default=False
-    )
+    parser.add_argument("--include-checkpoints", "-ch", action="store_true")
     parser.add_argument(
         "--layers",
         "-l",
@@ -173,14 +78,7 @@ if __name__ == "__main__":
         choices=["short", "long"],
         default="short",
     )
-    parser.add_argument(
-        "--features",
-        "-f",
-        required=True,
-        type=str,
-        choices=["covs", "feats"],
-        default="covs",
-    )
+    parser.add_argument("--covs", "-c", action="store_true")
     args = parser.parse_args()
 
     # Parameters
@@ -189,8 +87,7 @@ if __name__ == "__main__":
     model = args.model
     include_checkpoints = args.include_checkpoints
     layer_selection = args.layers
-    method = args.features
-    cov_postfunc = True if method == "covs" else False
+    compute_covs = args.covs
     batch_size = 50 if model == "swin_v2_s" else 100
 
     all_subjects = [
@@ -211,22 +108,26 @@ if __name__ == "__main__":
         subjects = all_subjects
         extension = "png"
 
-    models_dict = {
+    models_dict: Dict[str, Any] = {
         "resnet50": {
             "repo": "torchvision",
             "weights": "models.ResNet50_Weights.IMAGENET1K_V1",
+            "target_groups": ["relu3"],
         },
         "vit_b_16": {
             "repo": "torchvision",
             "weights": "models.ViT_B_16_Weights.IMAGENET1K_V1",
+            "target_groups": ["layernorm1", "layernorm2"],
         },
         "swin_t": {
             "repo": "torchvision",
             "weights": "models.Swin_T_Weights.IMAGENET1K_V1",
+            "target_groups": ["layernorm1", "layernorm2"],
         },
         "swin_v2_s": {
             "repo": "torchvision",
             "weights": "models.Swin_V2_S_Weights.IMAGENET1K_V1",
+            "target_groups": ["add1", "add2"],
         },
         "convnext_tiny": {
             "repo": "torchvision",
@@ -235,11 +136,14 @@ if __name__ == "__main__":
         "efficientnet_v2_s": {
             "repo": "torchvision",
             "weights": "models.EfficientNet_V2_S_Weights.IMAGENET1K_V1",
+            "target_groups": ["batchnorm2_noskip", "batchnorm3_noskip", "add1"],
+        },
+        "convnext_tiny_modified": {
+            "repo": "torchvision",
+            "weights": "models.ConvNeXt_Tiny_Weights.IMAGENET1K_V1",
+            "target_groups": ["layernorm1"],
         },
     }
-
-    # This ones work with Torchlens
-    torchlens_models = ["resnet50", "vit_b_16"]
 
     # Paths
     load_dotenv("env_variables.sh")
@@ -281,17 +185,17 @@ if __name__ == "__main__":
             save_image_order(
                 sub, imgpaths=sub_imgpaths, save=True, save_path=sub_covs_path
             )
-            print(f"Saved img order for sub {sub}")
+            print(f"Saved img order for sub {sub} in {sub_covs_path}")
 
         # Get model list (with or without checkpoints)
-        model_params = models_dict[model]
+        model_params: Dict[Any, Any] = models_dict[model]
 
         model_names: List[str] = []
         torch_models: List[torch.nn.Module] = []
         if include_checkpoints:
             model_checkpoints = glob.glob(f"{checkpoints_path}/{model}/*.pth")
             for checkpoint_file in model_checkpoints:
-                checkpoint_model, _ = get_model(
+                checkpoint_model, checkpoint_transforms = get_model(
                     model_name=model,
                     model_params=model_params,
                     checkpoint_file=checkpoint_file,
@@ -300,73 +204,83 @@ if __name__ == "__main__":
                 model_names.append(f"{model}-{checkpoint_name}")
                 torch_models.append(checkpoint_model)
 
-        # Always load the pretrained model
-        pretrained_model, image_transforms = get_model(
-            model_name=model,
-            model_params=model_params,
-            checkpoint_file=None,
-        )
-        model_names.append(f"{model}-pretrained")
-        torch_models.append(pretrained_model)
+        # Always load the pretrained model (except for modified ones)
+        if "modified" in model:
+            print(f"No pretrained version for {model}")
+            image_transforms = checkpoint_transforms
+        else:
+            pretrained_model, image_transforms = get_model(
+                model_name=model,
+                model_params=model_params,
+                checkpoint_file=None,
+            )
+            model_names.append(f"{model}-pretrained")
+            torch_models.append(pretrained_model)
         print(f"Loaded {len(model_names)} torch_models for model {model}")
 
         # Prepare images
-        sub_imgs = [Image.open(img).convert("RGB") for img in tqdm(sub_imgpaths)]
-        img_list = [image_transforms(img) for img in sub_imgs]
-        x_input = torch.stack(img_list)
+        dataset = ImageDataset(sub_imgpaths, image_transforms)
+        loader = DataLoader(dataset, batch_size=64, num_workers=10, shuffle=False)
 
-        # Layer list
-        if layer_selection == "short":
-            model_layers = get_layer_names(torch_models[-1])  # Pre-trained model
-            target_layers = get_target_layers(model, model_layers)
-        if layer_selection == "long":
-            layers_file = f"{layers_path}/{model}_all_layers_ungrouped.json"
-            with open(layers_file, "r", encoding="utf-8") as f:
-                layer_list = json.load(f)
+        batches = []
+        for batch in tqdm(loader, desc="Loading images"):
+            batches.append(batch)
+        x_input = torch.cat(batches, dim=0)
+        # sub_imgs = [Image.open(img).convert("RGB") for img in tqdm(sub_imgpaths)]
+        # img_list = [image_transforms(img) for img in sub_imgs]
+        # x_input = torch.stack(img_list)
 
-            target_layers = list(layer_list.keys())
-            target_layers_vals = list(layer_list.values())
+        # Use either all layers or a selection of layers
+        layers_file = f"{layers_path}/{model}_all_layers_ungrouped.json"
+        with open(layers_file, "r", encoding="utf-8") as f:
+            layer_dict = json.load(f)
+
+        if layer_selection == "long":  # Use all layers
+            target_layers, target_layers_vals = zip(*layer_dict.items())
+        elif layer_selection == "short":
+            # Get layer groups and target groups for this model
+            model_groups = model_params["target_groups"]
+            layer_groups_file = (
+                f"{layers_path}/{model}_all_layers_grouped_nogroup_split.json"
+            )
+            with open(layer_groups_file, "r", encoding="utf-8") as f:
+                groups_dict = json.load(f)
+
+            # Get all the layers that are part of the target groups
+            target_layers = [
+                layer for layer, group in groups_dict.items() if group in model_groups
+            ]
+            target_layers_vals = list(map(layer_dict.get, target_layers))
 
         # Iterate over models
         for model_name, torch_model in zip(model_names, torch_models):
-            model_path = os.path.join(sub_covs_path, model_name)
+            if "modified" in model_name:
+                model_path = os.path.join(f"{covs_path}/modified_common", model_name)
+            else:
+                model_path = os.path.join(sub_covs_path, model_name)
             if not os.path.exists(model_path):
-                os.mkdir(model_path)
+                os.makedirs(model_path, exist_ok=True)
+                print(f"Created {model_path}")
 
             # Skip if the files already exist
-            feat_files = os.listdir(model_path)
-            if method in "\t".join(feat_files):
+            if len(os.listdir(model_path)) != 0:
                 print(
-                    f"\nIt looks like {model_name} {method} are already computed for {sub}. Skipping..."
+                    f"\nIt looks like {model_name} features and covs are already computed for {sub}. Skipping..."
                 )
+                print(f"  {model_path}")
                 continue
 
             # Extract covs or features
-            if model in torchlens_models:
-                print(f"\nExtracting representations for model {model_name}")
-                feat_dict = cov_extractor(
-                    torch_model, target_layers, x_input, cov_postfunc=cov_postfunc
-                )
-            else:
-                print(
-                    f"\nExtracting representations for model {model_name} from activations"
-                )
-                cov_or_act = "cov" if cov_postfunc else "act"
-                feat_dict = get_act_covs(
-                    model=torch_model,
-                    layer_list_keys=target_layers,
-                    layer_list_vals=target_layers_vals,
-                    inputs=x_input,
-                    batch_size=batch_size,
-                    cov_or_act=cov_or_act,
-                )
-
-            # Save the covs
-            for layer_name, feats in feat_dict.items():
-                model_filename = f"{model_name}-{image_set}-{layer_name}"
-                if cov_postfunc:
-                    save_layer_numpy(feats, model_path, model_filename)
-                else:
-                    save_layer_hdf5(feats, model_path, model_filename)
-
-                print(f"\nSaved features matrix for {model_filename}")
+            print(
+                f"\nExtracting representations for model {model_name} from activations"
+            )
+            get_act_covs(
+                model=torch_model,
+                out_filename=f"{model_name}-{image_set}",
+                out_path=model_path,
+                layer_list_keys=target_layers,
+                layer_list_vals=target_layers_vals,
+                inputs=x_input,
+                batch_size=batch_size,
+                compute_covs=compute_covs,
+            )
